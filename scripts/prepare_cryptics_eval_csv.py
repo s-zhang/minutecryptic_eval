@@ -16,6 +16,7 @@ Usage:
 import re
 import pandas as pd
 from pathlib import Path
+from wordfreq import word_frequency
 
 # Input/output paths
 RAW_PATH = Path("data/raw_cryptics_clues.csv")
@@ -46,6 +47,42 @@ def is_valid_answer(canonicalized: str) -> bool:
     Returns True if the answer contains at least one letter.
     """
     return len(canonicalized) > 0
+
+
+def get_word_frequency(original_answer: str) -> float:
+    """
+    Get the word frequency of an answer as a proxy for difficulty.
+    
+    Uses the wordfreq library to look up how common a word is in English.
+    Returns a value between 0 and 1, where higher values mean more common words.
+    
+    For multi-word answers (e.g., "ice cream", "ice-cream"), splits into 
+    individual words and returns the MINIMUM frequency (since the hardest/
+    rarest word determines overall difficulty).
+    
+    Returns 0.0 for words not in the frequency list (very rare/obscure).
+    """
+    if pd.isna(original_answer) or not isinstance(original_answer, str):
+        return 0.0
+    
+    # Split on spaces, hyphens, and other common delimiters
+    words = re.split(r'[\s\-]+', original_answer.lower())
+    # Filter out empty strings and very short fragments
+    words = [w for w in words if len(w) >= 2]
+    
+    if not words:
+        return 0.0
+    
+    # If single word, just return its frequency
+    if len(words) == 1:
+        return word_frequency(words[0], 'en')
+    
+    # For multi-word answers, get frequency of each word
+    frequencies = [word_frequency(w, 'en') for w in words]
+    
+    # Return minimum frequency (rarest word determines difficulty)
+    # If any word has zero frequency, the answer is considered obscure
+    return min(frequencies)
 
 
 def main() -> None:
@@ -82,9 +119,14 @@ def main() -> None:
     # Set input column
     df["input"] = df["clue"].astype(str)
     
+    # Compute word frequency using ORIGINAL answer (before canonicalization)
+    # This preserves spaces/hyphens needed to identify individual words
+    print("Computing word frequencies...")
+    df["word_freq"] = df["answer"].astype(str).map(get_word_frequency)
+    
     # Select columns for output
     # Required columns for Inspect AI
-    keep_cols = ["input", "target"]
+    keep_cols = ["input", "target", "word_freq"]
     
     # Optional metadata columns (passthrough if present)
     metadata_cols = ["puzzle_date", "puzzle_name", "source", "source_url", "clue_number"]
@@ -118,6 +160,16 @@ def main() -> None:
     if "source" in out.columns:
         print(f"\nTop sources:")
         print(out["source"].value_counts().head(10).to_string())
+    
+    # Word frequency statistics
+    print(f"\nWord frequency distribution (higher = more common):")
+    print(f"  Zero frequency (rare/obscure): {(out['word_freq'] == 0).sum():,}")
+    print(f"  Non-zero frequency: {(out['word_freq'] > 0).sum():,}")
+    nonzero_freq = out[out['word_freq'] > 0]['word_freq']
+    if len(nonzero_freq) > 0:
+        print(f"  Min (non-zero): {nonzero_freq.min():.2e}")
+        print(f"  Max: {nonzero_freq.max():.2e}")
+        print(f"  Median: {nonzero_freq.median():.2e}")
 
 
 if __name__ == "__main__":

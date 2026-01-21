@@ -79,8 +79,9 @@ The eval includes several task variants:
 | `cryptics_short_answers` | Filtered to 4-6 letter answers |
 | `cryptics_medium_answers` | Filtered to 7-9 letter answers |
 | `cryptics_long_answers` | Filtered to 10+ letter answers |
-| `cryptics_times` | Clues from The Times only |
-| `cryptics_guardian` | Clues from The Guardian only |
+| `cryptics_common_words` | Common words (high frequency, easier) |
+| `cryptics_rare_words` | Rare words (low frequency, harder) |
+| `cryptics_obscure_words` | Obscure/unknown words (zero frequency, hardest) |
 
 Run a specific task:
 

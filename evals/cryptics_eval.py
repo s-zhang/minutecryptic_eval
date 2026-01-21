@@ -15,6 +15,8 @@ Usage:
     inspect view
 """
 
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -23,6 +25,10 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import Sample, csv_dataset
 from inspect_ai.scorer import exact
 from inspect_ai.solver import generate, system_message
+
+# Path to the prepared evaluation CSV (relative to project root)
+PROJECT_ROOT = Path(__file__).parent.parent
+EVAL_CSV_PATH = str(PROJECT_ROOT / "data" / "cryptics_eval.csv")
 
 # System prompt instructing the model to output only the canonical answer
 SYSTEM_MESSAGE = """\
@@ -39,9 +45,6 @@ Formatting rules:
 - If the answer is multi-word or hyphenated, remove spaces and hyphens.
   For example, answer 'ice cream' or 'ice-cream' must be output as: ICECREAM.
 """
-
-# Path to the prepared evaluation CSV
-EVAL_CSV_PATH = "data/cryptics_eval.csv"
 
 
 @task
@@ -84,11 +87,19 @@ def filter_by_answer_length(min_len: int, max_len: int):
     return _filter
 
 
-def filter_by_source(source_name: str):
-    """Create a filter function for puzzle source."""
+def filter_by_word_frequency(min_freq: float, max_freq: float):
+    """
+    Create a filter function for word frequency.
+    
+    Word frequency is a proxy for difficulty:
+    - High frequency (e.g., > 1e-4) = common words, likely easier
+    - Low frequency (e.g., < 1e-6) = rare words, likely harder
+    - Zero frequency = very obscure or compound words, hardest
+    """
     def _filter(sample: Sample) -> bool:
-        if sample.metadata and "source" in sample.metadata:
-            return source_name.lower() in sample.metadata["source"].lower()
+        if sample.metadata and "word_freq" in sample.metadata:
+            freq = float(sample.metadata["word_freq"])
+            return min_freq <= freq <= max_freq
         return False
     return _filter
 
@@ -160,18 +171,26 @@ def cryptics_long_answers() -> Task:
     )
 
 
+# =============================================================================
+# Word frequency based tasks (proxy for difficulty)
+# =============================================================================
+
+
 @task
-def cryptics_times() -> Task:
+def cryptics_common_words() -> Task:
     """
-    Evaluation task filtered to clues from The Times.
+    Evaluation task filtered to common/frequent words.
+    
+    Answers with high word frequency (> 1e-5) are typically everyday words
+    that solvers are more likely to know.
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
         shuffle=True,
-    ).filter(filter_by_source("times"))
+    ).filter(filter_by_word_frequency(1e-5, 1.0))
 
     return Task(
-        name="cryptics_times",
+        name="cryptics_common_words",
         dataset=dataset,
         solver=[
             system_message(SYSTEM_MESSAGE),
@@ -182,17 +201,45 @@ def cryptics_times() -> Task:
 
 
 @task
-def cryptics_guardian() -> Task:
+def cryptics_rare_words() -> Task:
     """
-    Evaluation task filtered to clues from The Guardian.
+    Evaluation task filtered to rare/infrequent words.
+    
+    Answers with low word frequency (> 0 but < 1e-5) are less common
+    and may require more specialized vocabulary.
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
         shuffle=True,
-    ).filter(filter_by_source("guardian"))
+    ).filter(filter_by_word_frequency(1e-9, 1e-5))
 
     return Task(
-        name="cryptics_guardian",
+        name="cryptics_rare_words",
+        dataset=dataset,
+        solver=[
+            system_message(SYSTEM_MESSAGE),
+            generate(),
+        ],
+        scorer=exact(),
+    )
+
+
+@task
+def cryptics_obscure_words() -> Task:
+    """
+    Evaluation task filtered to obscure/unknown words.
+    
+    Answers with zero word frequency are very obscure, archaic,
+    proper nouns, or compound words not in the frequency dictionary.
+    These are typically the hardest clues.
+    """
+    dataset = csv_dataset(
+        csv_file=EVAL_CSV_PATH,
+        shuffle=True,
+    ).filter(filter_by_word_frequency(0.0, 0.0))
+
+    return Task(
+        name="cryptics_obscure_words",
         dataset=dataset,
         solver=[
             system_message(SYSTEM_MESSAGE),
