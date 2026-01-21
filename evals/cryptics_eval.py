@@ -22,13 +22,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from inspect_ai import Task, task
-from inspect_ai.dataset import Sample, csv_dataset
+from inspect_ai.dataset import FieldSpec, Sample, csv_dataset
 from inspect_ai.scorer import exact
 from inspect_ai.solver import generate, system_message
 
 # Path to the prepared evaluation CSV (relative to project root)
 PROJECT_ROOT = Path(__file__).parent.parent
 EVAL_CSV_PATH = str(PROJECT_ROOT / "data" / "cryptics_eval.csv")
+
+# FieldSpec to map CSV columns including metadata
+FIELD_SPEC = FieldSpec(
+    input="input",
+    target="target",
+    metadata=["word_freq", "puzzle_date", "puzzle_name", "source", "source_url", "clue_number"],
+)
 
 # System prompt instructing the model to output only the canonical answer
 SYSTEM_MESSAGE = """\
@@ -55,9 +62,12 @@ def cryptics_full_clue() -> Task:
     The model receives the complete cryptic clue and must output the answer
     in canonical form (uppercase, no spaces/hyphens).
     """
+    # shuffle=False for deterministic ordering
+    # Use --sample-shuffle with inspect eval for reproducible random sampling
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     )
 
     return Task(
@@ -113,7 +123,8 @@ def cryptics_short_answers() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_answer_length(4, 6))
 
     return Task(
@@ -134,7 +145,8 @@ def cryptics_medium_answers() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_answer_length(7, 9))
 
     return Task(
@@ -157,7 +169,8 @@ def cryptics_long_answers() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_answer_length(10, 100))
 
     return Task(
@@ -186,7 +199,8 @@ def cryptics_common_words() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_word_frequency(1e-5, 1.0))
 
     return Task(
@@ -210,7 +224,8 @@ def cryptics_rare_words() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_word_frequency(1e-9, 1e-5))
 
     return Task(
@@ -235,7 +250,8 @@ def cryptics_obscure_words() -> Task:
     """
     dataset = csv_dataset(
         csv_file=EVAL_CSV_PATH,
-        shuffle=True,
+        sample_fields=FIELD_SPEC,
+        shuffle=False,
     ).filter(filter_by_word_frequency(0.0, 0.0))
 
     return Task(

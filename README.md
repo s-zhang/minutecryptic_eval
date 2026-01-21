@@ -99,19 +99,55 @@ This opens an interactive viewer to explore evaluation results.
 
 ## Comparing Multiple Models
 
-Run the same eval across different models to compare performance:
+### Quick comparison
 
 ```bash
 # Run on multiple models
 uv run inspect eval evals/cryptics_eval.py \
   --model openrouter/openai/gpt-4o \
   --model openrouter/anthropic/claude-3.5-sonnet \
-  --model openrouter/google/gemini-pro-1.5 \
-  --limit 500
+  --limit 100
 
 # View comparison
 uv run inspect view
 ```
+
+### Systematic model comparison
+
+Run a full comparison matrix across models and difficulty levels:
+
+```bash
+# Preview what will run (dry run)
+uv run python scripts/run_model_comparison.py --limit 100 --dry-run
+
+# Run comparison with specific models
+uv run python scripts/run_model_comparison.py --limit 100 --models gpt-5.2 gpt-4o claude --seed 123
+
+# Use a different seed (default: 42)
+uv run python scripts/run_model_comparison.py --limit 100 --seed 123
+```
+
+**Note:** The `--seed` parameter (passed as `--sample-shuffle` to Inspect) shuffles samples with a fixed seed, ensuring all models are evaluated on the **exact same samples**, making comparisons fair.
+
+### Analyze and visualize results
+
+After running evals, analyze the results:
+
+```bash
+# Print summary and show plots
+uv run python scripts/analyze_results.py
+
+# Save plot to file
+uv run python scripts/analyze_results.py --output results/comparison.png
+
+# Export raw data to CSV
+uv run python scripts/analyze_results.py --export-csv results/data.csv
+```
+
+The analysis compares:
+- **Thinking vs non-thinking models** (e.g., GPT-5.2 vs GPT-4o)
+- **Model sizes** (frontier vs small/fast models)
+- **Difficulty levels** (common words → rare → obscure)
 
 ## Project Structure
 
