@@ -6,10 +6,10 @@ cryptic crossword clues from the cryptics dataset.
 
 Usage:
     # Run the main eval (limit samples during development)
-    inspect eval evals/cryptics_eval.py --model openrouter/openai/gpt-4o --limit 100
+    inspect eval evals/cryptics_eval.py --model openrouter/openai/gpt-4.1 --limit 100
 
     # Run a specific task
-    inspect eval evals/cryptics_eval.py@cryptics_full_clue --model openrouter/openai/gpt-4o
+    inspect eval evals/cryptics_eval.py@cryptics_full_clue --model openrouter/openai/gpt-4.1
 
     # View results
     inspect view

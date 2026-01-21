@@ -40,6 +40,9 @@ ENV/
 # Inspect AI logs
 logs/
 
+# Results/manifests
+results/
+
 # Data (keep example, ignore actual data)
 data/*.csv
 !data/.gitkeep

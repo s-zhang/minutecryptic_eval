@@ -43,29 +43,31 @@ This will create `data/cryptics_eval.csv` with canonicalized answers ready for e
 ### Basic usage
 
 ```bash
-# Run with GPT-4o
-uv run inspect eval evals/cryptics_eval.py --model openrouter/openai/gpt-4o --limit 100
+# Run with GPT-4.1
+uv run inspect eval evals/cryptics_eval.py --model openrouter/openai/gpt-4.1 --limit 100
 
-# Run with Claude 3.5 Sonnet
-uv run inspect eval evals/cryptics_eval.py --model openrouter/anthropic/claude-3.5-sonnet --limit 100
+# Run with Claude Sonnet 4.5
+uv run inspect eval evals/cryptics_eval.py --model openrouter/anthropic/claude-sonnet-4.5 --limit 100
 
-# Run with Gemini
-uv run inspect eval evals/cryptics_eval.py --model openrouter/google/gemini-pro-1.5 --limit 100
+# Run with Gemini 3 Flash
+uv run inspect eval evals/cryptics_eval.py --model openrouter/google/gemini-3-flash-preview --limit 100
 ```
 
 ### Available models via OpenRouter
 
 Use the `openrouter/` prefix followed by the model identifier:
 
-| Model | Inspect AI model string |
-|-------|-------------------------|
-| GPT-4o | `openrouter/openai/gpt-4o` |
-| GPT-4 Turbo | `openrouter/openai/gpt-4-turbo` |
-| Claude 3.5 Sonnet | `openrouter/anthropic/claude-3.5-sonnet` |
-| Claude 3 Opus | `openrouter/anthropic/claude-3-opus` |
-| Gemini 1.5 Pro | `openrouter/google/gemini-pro-1.5` |
-| Llama 3.1 405B | `openrouter/meta-llama/llama-3.1-405b-instruct` |
-| Mistral Large | `openrouter/mistralai/mistral-large` |
+| Category | Model | Inspect AI model string |
+|----------|-------|-------------------------|
+| Reasoning Large | GPT-5.2 Pro | `openrouter/openai/gpt-5.2-pro` |
+| Reasoning Large | Claude Opus 4.5 | `openrouter/anthropic/claude-opus-4.5` |
+| Reasoning Large | Gemini 3 Pro | `openrouter/google/gemini-3-pro-preview` |
+| Non-Reasoning Large | GPT-4.1 | `openrouter/openai/gpt-4.1` |
+| Non-Reasoning Large | Claude Sonnet 4.5 | `openrouter/anthropic/claude-sonnet-4.5` |
+| Non-Reasoning Large | Gemini 3 Flash | `openrouter/google/gemini-3-flash-preview` |
+| Small | GPT-5 Nano | `openrouter/openai/gpt-5-nano` |
+| Small | Claude Haiku 4.5 | `openrouter/anthropic/claude-haiku-4.5` |
+| Small | Gemini 2.5 Flash Lite | `openrouter/google/gemini-2.5-flash-lite` |
 
 See [openrouter.ai/models](https://openrouter.ai/models) for the full list of available models.
 
@@ -86,7 +88,7 @@ The eval includes several task variants:
 Run a specific task:
 
 ```bash
-uv run inspect eval evals/cryptics_eval.py@cryptics_short_answers --model openrouter/openai/gpt-4o --limit 100
+uv run inspect eval evals/cryptics_eval.py@cryptics_short_answers --model openrouter/openai/gpt-4.1 --limit 100
 ```
 
 ### Viewing results
@@ -104,8 +106,8 @@ This opens an interactive viewer to explore evaluation results.
 ```bash
 # Run on multiple models
 uv run inspect eval evals/cryptics_eval.py \
-  --model openrouter/openai/gpt-4o \
-  --model openrouter/anthropic/claude-3.5-sonnet \
+  --model openrouter/openai/gpt-4.1 \
+  --model openrouter/anthropic/claude-sonnet-4.5 \
   --limit 100
 
 # View comparison
@@ -121,7 +123,7 @@ Run a full comparison matrix across models and difficulty levels:
 uv run python scripts/run_model_comparison.py --limit 100 --dry-run
 
 # Run comparison with specific models
-uv run python scripts/run_model_comparison.py --limit 100 --models gpt-5.2 gpt-4o claude --seed 123
+uv run python scripts/run_model_comparison.py --limit 100 --models gpt-5.2-pro claude-opus gemini-3-pro --seed 123
 
 # Use a different seed (default: 42)
 uv run python scripts/run_model_comparison.py --limit 100 --seed 123
@@ -131,21 +133,21 @@ uv run python scripts/run_model_comparison.py --limit 100 --seed 123
 
 ### Analyze and visualize results
 
-After running evals, analyze the results:
+After running evals, analyze the results using the manifest file:
 
 ```bash
-# Print summary and show plots
-uv run python scripts/analyze_results.py
+# Analyze a comparison run
+uv run python scripts/analyze_results.py --manifest results/comparison_20260121_123456.json
 
 # Save plot to file
-uv run python scripts/analyze_results.py --output results/comparison.png
+uv run python scripts/analyze_results.py --manifest results/comparison.json --output results/comparison.png
 
 # Export raw data to CSV
-uv run python scripts/analyze_results.py --export-csv results/data.csv
+uv run python scripts/analyze_results.py --manifest results/comparison.json --export-csv results/data.csv
 ```
 
 The analysis compares:
-- **Thinking vs non-thinking models** (e.g., GPT-5.2 vs GPT-4o)
+- **Reasoning vs non-reasoning models** (e.g., GPT-5.2 Pro vs GPT-4.1)
 - **Model sizes** (frontier vs small/fast models)
 - **Difficulty levels** (common words → rare → obscure)
 
