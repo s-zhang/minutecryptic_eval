@@ -6,7 +6,7 @@ An [Inspect AI](https://inspect.aisi.org.uk/) evaluation for measuring how well 
 
 Evaluating cryptic crosswords is a high-signal way to test whether an LLM can do *structured, rule-governed language reasoning* under adversarial ambiguity. Both Cryptonite and the Guardian-based cryptic datasets were explicitly proposed as benchmarks because cryptic clues are abundantly producedd and professionally authored, offer a continual body of new and high quality test data. They are also difficult, requiring disambiguating multiple kinds of ambiguity (semantic, syntactic, phonetic) plus world knowledge ([Efrat et al., 2021](https://aclanthology.org/2021.emnlp-main.344/)). Recent work evaluating modern LLMs on these benchmarks still finds a substantial gap to strong human solvers, which is precisely why the task is useful as an eval ([Kulshreshtha et al., 2024](https://arxiv.org/abs/2403.12094)).
 
-What makes cryptics hard is that a single clue typically contains **two simultaneously valid readings**: a surface sentence meant to mislead, and a formal "cipher" consisting of a **definition** plus one or more **wordplay operations** (often chained) ([Rozner et al., 2021](https://arxiv.org/abs/2104.08620)). For a concrete example, consider:
+What makes cryptics hard is that a single clue typically contains **two simultaneously valid readings**: a surface sentence meant to mislead, and a formal "cipher" consisting of a **definition** plus one or more **wordplay operations** (often chained) ([Rozner et al., 2021](https://arxiv.org/abs/2104.08620)). For a concrete, contrived example, consider:
 
 > *"Actor we hear caught in upset crowd (6)"*
 
