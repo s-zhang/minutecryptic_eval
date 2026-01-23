@@ -2,9 +2,35 @@
 
 An [Inspect AI](https://inspect.aisi.org.uk/) evaluation for measuring how well language models can solve cryptic crossword clues, using the [cryptics dataset](https://github.com/eigenfoo/cryptics).
 
+## Results Summary
+
+Evaluation of 10 frontier models on 100 cryptic crossword clues (seed 123):
+
+| Model | Category | Accuracy |
+|-------|----------|----------|
+| Gemini 3 Pro | Reasoning | **86.0%** |
+| GPT-5.2 | Reasoning | 72.0% |
+| GPT-5 Nano | Small | 50.0% |
+| Gemini 3 Flash | Non-Reasoning | 49.0% |
+| Claude Opus 4.5 | Reasoning | 35.0% |
+| GPT-4.1 | Non-Reasoning | 31.0% |
+| Claude Haiku 4.5 | Small | 10.0% |
+| Gemini 2.5 Flash Lite | Small | 6.0% |
+| Claude Sonnet 4.5 | Non-Reasoning | 5.0% |
+
+### Key Findings
+
+- **Reasoning models significantly outperform non-reasoning models** (68.8% vs 25.2% average accuracy)
+- **Gemini 3 Pro achieves the best performance** at 86%, maintaining strong accuracy even on obscure words (77.8%)
+- **Model size matters**: Large models average 51.4% vs 22.0% for small models
+- **Difficulty scaling works as expected**: Easy (common words) 36.5% → Medium (rare) 36.2% → Hard (obscure) 19.8%
+- **Claude models underperform** on this task compared to OpenAI and Google models
+
+![Model Comparison Results](results/manual_comparison.png)
+
 ## Setup
 
-This project uses [uv](https://docs.astral.sh/uv/) for package management and [OpenRouter](https://openrouter.ai/) for unified model access.
+This project uses [uv](https://docs.astral.sh/uv/) for package management. OpenAI models use the OpenAI API directly, while Anthropic and Google models use [OpenRouter](https://openrouter.ai/).
 
 ### 1. Install dependencies
 
@@ -14,16 +40,20 @@ uv sync
 
 ### 2. Configure environment
 
-Copy the example environment file and add your API key:
+Copy the example environment file and add your API keys:
 
 ```bash
 cp env.example .env
 ```
 
-Edit `.env` and add your OpenRouter API key (get one at [openrouter.ai/keys](https://openrouter.ai/keys)):
+Edit `.env` and add your API keys:
 
 ```
-OPENROUTER_API_KEY=sk-or-your-key-here
+# OpenAI API key (for GPT models) - get at https://platform.openai.com/api-keys
+OPENAI_API_KEY=sk-your-openai-key-here
+
+# OpenRouter API key (for Claude/Gemini) - get at https://openrouter.ai/keys
+OPENROUTER_API_KEY=sk-or-your-openrouter-key-here
 ```
 
 ### 3. Prepare the dataset
@@ -43,33 +73,33 @@ This will create `data/cryptics_eval.csv` with canonicalized answers ready for e
 ### Basic usage
 
 ```bash
-# Run with GPT-4.1
-uv run inspect eval evals/cryptics_eval.py --model openrouter/openai/gpt-4.1 --limit 100
+# Run with GPT-4.1 (OpenAI direct)
+uv run inspect eval evals/cryptics_eval.py --model openai/gpt-4.1 --limit 100
 
-# Run with Claude Sonnet 4.5
+# Run with Claude Sonnet 4.5 (via OpenRouter)
 uv run inspect eval evals/cryptics_eval.py --model openrouter/anthropic/claude-sonnet-4.5 --limit 100
 
-# Run with Gemini 3 Flash
+# Run with Gemini 3 Flash (via OpenRouter)
 uv run inspect eval evals/cryptics_eval.py --model openrouter/google/gemini-3-flash-preview --limit 100
 ```
 
-### Available models via OpenRouter
+### Available models
 
-Use the `openrouter/` prefix followed by the model identifier:
+OpenAI models use `openai/` prefix (direct API). Anthropic and Google models use `openrouter/` prefix.
 
 | Category | Model | Inspect AI model string |
 |----------|-------|-------------------------|
-| Reasoning Large | GPT-5.2 Pro | `openrouter/openai/gpt-5.2-pro` |
+| Reasoning Large | GPT-5.2 | `openai/gpt-5.2` |
 | Reasoning Large | Claude Opus 4.5 | `openrouter/anthropic/claude-opus-4.5` |
 | Reasoning Large | Gemini 3 Pro | `openrouter/google/gemini-3-pro-preview` |
-| Non-Reasoning Large | GPT-4.1 | `openrouter/openai/gpt-4.1` |
+| Non-Reasoning Large | GPT-4.1 | `openai/gpt-4.1` |
 | Non-Reasoning Large | Claude Sonnet 4.5 | `openrouter/anthropic/claude-sonnet-4.5` |
 | Non-Reasoning Large | Gemini 3 Flash | `openrouter/google/gemini-3-flash-preview` |
-| Small | GPT-5 Nano | `openrouter/openai/gpt-5-nano` |
+| Small | GPT-5 Nano | `openai/gpt-5-nano` |
 | Small | Claude Haiku 4.5 | `openrouter/anthropic/claude-haiku-4.5` |
 | Small | Gemini 2.5 Flash Lite | `openrouter/google/gemini-2.5-flash-lite` |
 
-See [openrouter.ai/models](https://openrouter.ai/models) for the full list of available models.
+See [openrouter.ai/models](https://openrouter.ai/models) for additional models available via OpenRouter.
 
 ### Available tasks
 
@@ -127,9 +157,17 @@ uv run python scripts/run_model_comparison.py --limit 100 --models gpt-5.2-pro c
 
 # Use a different seed (default: 42)
 uv run python scripts/run_model_comparison.py --limit 100 --seed 123
+
+# Resume from a previous manifest (skip already passed runs)
+uv run python scripts/run_model_comparison.py --resume results/comparison.json
+
+# Resume and add new models to an existing comparison
+uv run python scripts/run_model_comparison.py --resume results/comparison.json --models gemini
 ```
 
 **Note:** The `--seed` parameter (passed as `--sample-shuffle` to Inspect) shuffles samples with a fixed seed, ensuring all models are evaluated on the **exact same samples**, making comparisons fair.
+
+**Resume functionality:** Use `--resume` to continue from a previous manifest. Already passed runs (with existing eval files) are skipped, and new runs are added to the manifest.
 
 ### Analyze and visualize results
 
@@ -150,23 +188,6 @@ The analysis compares:
 - **Reasoning vs non-reasoning models** (e.g., GPT-5.2 Pro vs GPT-4.1)
 - **Model sizes** (frontier vs small/fast models)
 - **Difficulty levels** (common words → rare → obscure)
-
-## Project Structure
-
-```
-.
-├── data/
-│   ├── raw_cryptics_clues.csv   # Raw data (download manually)
-│   └── cryptics_eval.csv        # Processed eval data (generated)
-├── evals/
-│   └── cryptics_eval.py         # Inspect AI task definitions
-├── scripts/
-│   └── prepare_cryptics_eval_csv.py  # Data preprocessing
-├── env.example                  # Example environment file
-├── .env                         # Your local env (git-ignored)
-├── pyproject.toml               # Project dependencies
-└── README.md
-```
 
 ## Evaluation Details
 
