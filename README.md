@@ -2,6 +2,25 @@
 
 An [Inspect AI](https://inspect.aisi.org.uk/) evaluation for measuring how well language models can solve cryptic crossword clues, using the [cryptics dataset](https://github.com/eigenfoo/cryptics).
 
+## Why Cryptic Crosswords?
+
+Evaluating cryptic crosswords is a high-signal way to test whether an LLM can do *structured, rule-governed language reasoning* under adversarial ambiguity rather than merely producing fluent continuations. Both **Cryptonite** and the Guardian-based cryptic datasets were explicitly proposed as benchmarks because cryptic clues are naturally occurring, professionally authored, and require disambiguating multiple kinds of ambiguity (semantic, syntactic, phonetic) plus world knowledge ([Efrat et al., 2021](https://aclanthology.org/2021.emnlp-main.344/)). Recent work evaluating modern LLMs on these benchmarks still finds a substantial gap to strong human solvers, which is precisely why the task is useful as an eval: it stresses composition, search, and verification rather than memorization ([Kulshreshtha et al., 2024](https://arxiv.org/abs/2403.12094)).
+
+What makes cryptics hard is that a single clue typically contains **two simultaneously valid readings**: a surface sentence meant to mislead, and a formal "cipher" consisting of a **definition** plus one or more **wordplay operations** (often chained) ([Rozner et al., 2021](https://arxiv.org/abs/2104.08620)). For a concrete example, consider:
+
+> *"Actor we hear caught in upset crowd (6)"*
+
+A solver must:
+1. Recognize **"we hear"** as a *homophone indicator* (phonetic reasoning)
+2. Treat **"upset"** as an *anagram indicator* applied to "crowd" or some substring (character-level manipulation)
+3. Parse **"caught in"** as a *containment instruction* (structural composition)
+4. Decide which segment is the **definition** ("Actor") versus wordplay
+5. Enforce the **length constraint** (6 letters)
+
+This combination of indicator detection, operation selection, multi-step composition, and constraint satisfaction is the core challenge emphasized in the benchmark papers ([Efrat et al., 2021](https://arxiv.org/abs/2103.01242)).
+
+Some newer systems explicitly add *verification* of the proposed wordplay (generating codified reasoning steps or executable checks), treating cryptic solving as a test of whether the model can produce solutions that are not only plausible but *provably consistent with the clue's mechanics* ([Saha et al., 2024](https://openreview.net/forum?id=kBTgizDiCq)).
+
 ## Results Summary
 
 Evaluation of 10 frontier models on 100 cryptic crossword clues (seed 123):
